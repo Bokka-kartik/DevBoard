@@ -27,6 +27,7 @@ import {
 } from "../graphql/operations";
 import CardModal, { Member } from "../components/CardModal";
 import MembersModal from "../components/MembersModal";
+import { hueStyle, dueState } from "../ui";
 
 interface Card {
   id: string;
@@ -64,18 +65,22 @@ function SortableCard({
   return (
     <div ref={setNodeRef} style={style} className="card">
       <div className="card-body" {...attributes} {...listeners} onClick={onOpen}>
-        <span className="card-title">{card.title}</span>
         {card.labels?.length > 0 && (
           <div className="card-labels">
             {card.labels.map((l) => (
-              <span key={l} className="chip">{l}</span>
+              <span key={l} className="chip" style={hueStyle(l)}>{l}</span>
             ))}
           </div>
         )}
+        <span className="card-title">{card.title}</span>
         {card.description && <p className="card-desc">{card.description}</p>}
         {(card.dueDate || card.assignee) && (
           <div className="card-meta">
-            {card.dueDate && <span className="due">📅 {card.dueDate.slice(0, 10)}</span>}
+            {card.dueDate && (
+              <span className={`due due-${dueState(card.dueDate)}`}>
+                📅 {card.dueDate.slice(0, 10)}
+              </span>
+            )}
             {card.assignee && (
               <span className="avatar" title={card.assignee.username}>
                 {card.assignee.username[0].toUpperCase()}
@@ -121,8 +126,11 @@ function Column({
   };
 
   return (
-    <div className={`column ${isOver ? "column-over" : ""}`}>
-      <h3 className="column-title">{column.title}</h3>
+    <div className={`column ${isOver ? "column-over" : ""}`} style={hueStyle(column.title)}>
+      <div className="column-head">
+        <h3 className="column-title">{column.title}</h3>
+        <span className="count">{column.cards.length}</span>
+      </div>
       <SortableContext
         items={column.cards.map((c) => c.id)}
         strategy={verticalListSortingStrategy}
@@ -279,14 +287,19 @@ export default function BoardPage() {
     setNewColumn("");
   };
 
-  if (loading) return <div className="page"><p>Loading board…</p></div>;
-  if (!data?.board) return <div className="page"><p>Board not found.</p></div>;
+  if (loading)
+    return <div className="page"><div className="state-msg"><span className="spinner" /> Loading board…</div></div>;
+  if (!data?.board)
+    return <div className="page"><div className="state-msg">Board not found.</div></div>;
 
   return (
     <div className="page board-page">
       <header className="topbar">
         <button className="ghost" onClick={() => navigate("/")}>← Boards</button>
-        <h1>{data.board.name}</h1>
+        <div className="topbar-title">
+          <span className="logo"><i /><i /><i /></span>
+          <h1>{data.board.name}</h1>
+        </div>
         <button className="ghost" onClick={() => setShowMembers(true)}>
           👥 {data.board.members?.length ?? 0} members
         </button>
