@@ -42,8 +42,23 @@ export default function LoginPage() {
 
   return (
     <div className="auth-wrapper">
+      <section className="auth-hero" aria-hidden="true">
+        <span className="brand">
+          <span className="logo"><i /><i /><i /></span>
+          <span className="brand-name">DevBoard</span>
+        </span>
+        <h2>Ship work, <em>together</em>, in real time.</h2>
+        <p>Kanban boards that update live for everyone on your team. Drag, drop, done.</p>
+        <div className="hero-preview">
+          <div className="hero-col"><b /><span /><span /></div>
+          <div className="hero-col"><b /><span /><span /><span /></div>
+          <div className="hero-col"><b /><span /></div>
+        </div>
+      </section>
+
+      <div className="auth-side">
       <form className="auth-card" onSubmit={handleSubmit}>
-        <h1>DevBoard</h1>
+        <h1>{isRegister ? "Join DevBoard" : "Welcome back"}</h1>
         <p className="subtitle">{isRegister ? "Create an account" : "Sign in to continue"}</p>
 
         <input
@@ -86,6 +101,7 @@ export default function LoginPage() {
           {isRegister ? "Have an account? Sign in" : "New here? Create an account"}
         </button>
       </form>
+      </div>
     </div>
   );
 }
