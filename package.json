@@ -15,7 +15,7 @@
     "@dnd-kit/sortable": "^8.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "graphql": "^16.8.1",
-    "graphql-ws": "^5.16.0",
+    "graphql-ws": "^6.5.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-router-dom": "^6.22.3"
