@@ -33,6 +33,14 @@ frontend (React + Apollo)  ──GraphQL──►  backend (Apollo Server)  ─�
         JWT in Authorization header             context verifies token
 ```
 
+Drag a card from **To Do** to **In Progress**. Follow the local preview, the saved order in MongoDB and the live update on a teammate’s board.
+
+![A React board sends a moveCard mutation over HTTP. Apollo checks access, saves the move in MongoDB and publishes the board ID. A subscription reads the updated columns and sends them to a teammate over WebSocket.](docs/architecture/overview.svg)
+
+[Interactive walkthrough](docs/architecture/walkthrough.html) · [Architecture notes and source](docs/architecture/README.md)
+
+Open `walkthrough.html` locally in a browser. On GitHub, use **Download raw file** first. The simulation runs offline without a server, database or sign-in.
+
 ## Getting started
 
 ### Option A — Docker (recommended)

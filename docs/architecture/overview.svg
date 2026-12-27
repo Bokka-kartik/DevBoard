@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560"
+     role="img" aria-labelledby="title desc">
+  <title id="title">How DevBoard saves and shares a card move</title>
+  <desc id="desc">A board previews a drag locally. Apollo Server checks access and uses MongoDB to save and reorder cards. If access fails it stops before writing. After a successful move the board channel notifies the subscription, which reloads the board and sends sorted columns over WebSocket.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path fill="#57554d" d="M0 0 10 5 0 10Z"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; font-size: 19px; fill: #57554d; text-anchor: middle }
+      .name { font-size: 23px; font-weight: 650; fill: #2f2d2a }
+      .edge { stroke: #57554d; stroke-width: 2.2; fill: none; marker-end: url(#arrow) }
+      .node { fill: white; stroke: #667269; stroke-width: 1.6 }
+      .icon { stroke: #425f52; stroke-width: 2.3; fill: none; stroke-linecap: round; stroke-linejoin: round }
+      .optional { stroke-dasharray: 6 5 }
+      .light { fill: white }
+    </style>
+  </defs>
+  <rect width="1000" height="560" fill="#f1eee8" rx="12"/>
+
+  <g id="drag">
+    <rect class="node" x="24" y="28" width="244" height="102" rx="13"/>
+    <path class="icon" d="M57 47h28v26H57z M64 54v11m7-11v6m7-6v14"/>
+    <text class="name" x="166" y="70">React board</text>
+    <text x="146" y="101">Local drag preview</text>
+    <path class="edge" d="M268 67H373"/>
+    <text x="322" y="55">moveCard</text>
+    <path class="edge" d="M376 113H271"/>
+    <text x="322" y="101">HTTP reply</text>
+  </g>
+  <g id="mutation">
+    <rect x="376" y="28" width="248" height="102" rx="13" fill="#425f52"/>
+    <text class="name light" x="500" y="70">Apollo Server</text>
+    <text class="light" x="500" y="101">Check user + board</text>
+    <path class="edge" d="M624 79H729"/>
+    <text x="678" y="66">save</text>
+  </g>
+  <g id="storage">
+    <rect class="node" x="732" y="28" width="244" height="102" rx="13"/>
+    <path class="icon" d="M772 52a13 5 0 1 0 26 0 13 5 0 1 0-26 0v18a13 5 0 0 0 26 0V52 M772 61a13 5 0 0 0 26 0"/>
+    <text class="name" x="876" y="70">MongoDB</text>
+    <text x="854" y="101">Card column + order</text>
+  </g>
+  <g id="rejected">
+    <path class="edge optional" d="M424 130v39q0 12-12 12H158q-12 0-12 12v33"/>
+    <text x="283" y="169">access denied</text>
+    <rect class="node optional" x="24" y="229" width="244" height="102" rx="13"/>
+    <text class="name" x="146" y="271">GraphQL error</text>
+    <text x="146" y="302">No save or event</text>
+  </g>
+  <g id="publish">
+    <path class="edge" d="M500 130v96"/>
+    <text x="600" y="169">after reindexing</text>
+    <text x="600" y="195">publish board ID</text>
+    <rect x="376" y="229" width="248" height="102" rx="13" fill="#e2eee6" stroke="#425f52" stroke-width="2"/>
+    <text class="name" x="500" y="271">Board channel</text>
+    <text x="500" y="302">In-memory PubSub</text>
+    <path class="edge" d="M500 331v96"/>
+    <text x="564" y="385">board ID</text>
+  </g>
+  <g id="resolve">
+    <rect class="node" x="376" y="430" width="248" height="102" rx="13"/>
+    <text class="name" x="500" y="472">Subscription</text>
+    <text x="500" y="503">Resolve boardUpdated</text>
+    <path class="edge" d="M624 504h286q12 0 12-12V133"/>
+    <text x="768" y="491">reload board</text>
+    <path class="edge" d="M824 130v314q0 12-12 12H627"/>
+    <text x="724" y="443">sorted board data</text>
+  </g>
+  <g id="subscriber">
+    <rect class="node" x="24" y="430" width="244" height="102" rx="13"/>
+    <path class="icon" d="M43 451h27v21H43z M43 457h27 M50 457v15"/>
+    <text class="name" x="166" y="472">Teammate</text>
+    <text x="146" y="503">Replace local columns</text>
+    <path class="edge" d="M268 462H373"/>
+    <text x="322" y="450">subscribe</text>
+    <path class="edge" d="M376 510H271"/>
+    <text x="322" y="497">WebSocket</text>
+  </g>
+</svg>

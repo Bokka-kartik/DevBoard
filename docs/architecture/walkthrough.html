@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>How a card move reaches a teammate · DevBoard</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #2f2d2a;
+    --faint: #57554d;
+    --accent: #425f52;
+    --wash: #e2eee6;
+    --rail: #667269;
+    --rule: #ded9cf;
+    --paper: #fbfaf7;
+    --soft: #f1eee8;
+    --focus: #25589f;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.45 "Segoe UI", system-ui, sans-serif;
+  }
+  main { width: min(100% - 64px, 960px); margin: 28px auto }
+  svg {
+    width: 20px; height: 20px; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.8;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .mast, .tools, .brand, .scenario, .actions, button, label, .actor, .progress {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .mast, .tools { justify-content: space-between; flex-wrap: wrap }
+  .mast { padding-bottom: 14px; border-bottom: 1px solid var(--rule) }
+  .brand { font: 600 1rem var(--mono) }
+  .brand svg { width: 26px; height: 26px; color: var(--accent) }
+  .mode { font: 600 .8125rem var(--mono); color: var(--faint); letter-spacing: .07em }
+  h1 { font-size: clamp(1.65rem, 4vw, 2.25rem); letter-spacing: -.035em; line-height: 1.18; margin: 22px 0 18px }
+  button, label {
+    cursor: pointer; justify-content: center; min-height: 46px;
+    border: 1px solid var(--rail); border-radius: 6px;
+    background: var(--paper); color: inherit; padding: 8px 14px;
+    font: 600 .9375rem/1.3 "Segoe UI", system-ui, sans-serif;
+    touch-action: manipulation;
+  }
+  .scenario { position: relative; gap: 0 }
+  .scenario input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0 }
+  label { border-radius: 0; color: var(--faint) }
+  label:first-of-type { border-radius: 6px 0 0 6px }
+  label:last-of-type { border-radius: 0 6px 6px 0 }
+  label + input + label { margin-left: -1px }
+  input:checked + label {
+    position: relative; border-color: var(--accent);
+    background: var(--wash); color: var(--accent); box-shadow: inset 0 0 0 1px;
+  }
+  :is(button, input + label):hover { background: var(--soft) }
+  button:focus-visible, input:focus-visible + label {
+    position: relative; z-index: 1; outline: 3px solid var(--focus); outline-offset: 3px;
+  }
+  #play { background: var(--accent); border-color: var(--accent); color: white; min-width: 104px }
+  #play:hover { background: #334a3f }
+  #play svg { width: 17px; fill: currentColor; stroke: none }
+  button:disabled { cursor: default; color: var(--faint); background: var(--soft); border-color: var(--rule) }
+  .story {
+    display: grid; gap: 20px; grid-template-columns: 116px minmax(0, 1fr);
+    margin: 18px 0 12px; background: var(--soft); border-radius: 14px; padding: 18px 20px;
+  }
+  .progress { white-space: nowrap; flex-direction: column; align-items: stretch; padding-top: 4px; gap: 10px }
+  #count { font: 600 .9375rem var(--mono); color: var(--accent) }
+  .track { display: flex; gap: 3px; height: 5px }
+  .track span { flex: 1; background: #ded9cf }
+  .track .filled { background: var(--accent) }
+  h2 { font-size: 1.1875rem; line-height: 1.3; margin: 0 0 4px; letter-spacing: -.015em }
+  /* Reserve space for the longest explanation at the current text size. */
+  #notes { display: grid; overflow-wrap: anywhere }
+  #notes > div { grid-area: 1 / 1; visibility: hidden }
+  #notes .active { visibility: visible }
+  #notes p { margin: 0; max-width: 74ch }
+  code { font: .93em var(--mono); color: var(--accent) }
+  .pinned { position: sticky; top: 0; z-index: 2 }
+  .step { scroll-margin-top: var(--clearance, 8px) }
+  #chart { --caption: clamp(204px, 28%, 260px) }
+  .columns, .step {
+    display: grid; grid-template-columns: var(--caption) repeat(var(--lanes), minmax(0, 1fr));
+    align-items: center; gap: 0;
+  }
+  .columns { font-size: .875rem; font-weight: 600; color: var(--faint); padding: 8px 0 10px }
+  .columns > span:first-child { padding-left: 12px }
+  .actor { flex-direction: column; gap: 4px }
+  .actor.current { color: var(--accent); font-weight: 700 }
+  .step {
+    width: 100%; min-height: 49px; position: relative; padding: 0;
+    text-align: left; border: 0; border-top: 1px solid var(--rule); border-radius: 0;
+    font-weight: 500; color: var(--faint);
+  }
+  .caption { display: flex; align-items: center; gap: 12px; padding: 6px 4px 6px 12px }
+  .index {
+    display: grid; place-items: center; min-width: 26px; height: 26px;
+    border-radius: 50%; border: 1px solid var(--rail); background: var(--paper);
+    font: 600 .875rem var(--mono);
+  }
+  .lane { height: 100%; display: grid; justify-items: center; grid-row: 1 }
+  .lane::before { content: ""; border-left: 1px dashed #ded9cf }
+  .signal {
+    display: flex; align-items: center; justify-content: space-between;
+    grid-row: 1; height: 2px; position: relative;
+    margin-inline: calc(50% / var(--span)); color: var(--rail);
+  }
+  .signal::before, .signal::after { flex: none }
+  .signal::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-left: -4px }
+  .signal .line { flex: 1; height: 100%; background: currentColor }
+  .signal::after { content: ""; border: 6px solid transparent; border-left: 10px solid currentColor; border-right: 0 }
+  .reverse { transform: scaleX(-1) }
+  .finished .index { background: var(--soft); color: var(--accent); border-color: var(--accent) }
+  .finished .signal { color: var(--accent) }
+  .step[aria-current] { background: var(--wash); color: var(--accent); font-weight: 700 }
+  .step[aria-current] .index { border: 0; background: var(--accent); color: white }
+  .step[aria-current] .signal { height: 4px; color: var(--accent) }
+  .step[aria-current] .signal::before { width: 12px; height: 12px; margin-left: -6px }
+  .step[aria-current] .signal::after { border-width: 8px 0 8px 13px }
+  .route { display: none }
+  footer { color: var(--faint); font-size: .875rem; border-top: 1px solid var(--rule); padding: 14px 0 }
+  @media (prefers-reduced-motion: no-preference) {
+    .step { transition: background-color 150ms ease-out }
+  }
+  @media (max-width: 800px) {
+    main { width: calc(100% - 32px); margin: 16px auto }
+    button, label { padding-inline: 10px }
+    .story { grid-template-columns: 110px minmax(0, 1fr); gap: 14px; padding: 16px }
+    .columns { font-size: .8125rem }
+  }
+  @media (max-width: 660px) {
+    .scenario, .actions { width: 100% }
+    label, .actions button { flex: auto; padding-inline: 6px; font-size: .875rem; gap: 5px }
+    #play { min-width: 92px }
+    .story { display: block; margin: 12px 0 6px; padding: 14px }
+    .progress { flex-direction: row; align-items: center; padding: 0; margin-bottom: 8px }
+    .track { width: 108px }
+    .story h2 { font-size: 1.0625rem }
+    .columns { display: block; padding: 10px 0 }
+    .columns > span:first-child { padding: 0 }
+    .actor, .lane, .signal { display: none }
+    .step { display: flex; justify-content: space-between; gap: 6px; padding: 2px 6px; font-size: .875rem }
+    .caption { gap: 7px; padding: 5px 0 }
+    .route { display: flex; flex: none; align-items: center; gap: 4px; font-size: .8125rem }
+    .route svg { width: 16px }
+    .mode { font-size: .75rem }
+    .brand { font-size: .875rem }
+    h1 { margin: 16px 0 }
+  }
+  @media (forced-colors: active) {
+    input:checked + label, .step[aria-current] { outline: 2px solid Highlight; outline-offset: -3px }
+    .signal .line, .signal::before, .track .filled { forced-color-adjust: none; background: CanvasText; color: CanvasText }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="mast">
+    <span class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 3h18v18H3z M7 7v7m5-7v10m5-10v4"/>
+      </svg>
+      DevBoard
+    </span>
+    <span class="mode">SIMULATION</span>
+  </div>
+  <h1>How a card move reaches a teammate</h1>
+  <noscript>Enable JavaScript to play this offline simulation, or read the architecture notes in README.md.</noscript>
+  <div class="tools">
+    <div class="scenario" role="radiogroup" aria-label="Card drop outcome">
+      <input type="radio" id="move" name="path" checked><label for="move">Move</label>
+      <input type="radio" id="reorder" name="path"><label for="reorder">Reorder</label>
+      <input type="radio" id="expired" name="path"><label for="expired">Expired login</label>
+    </div>
+    <div class="actions">
+      <button id="play">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2 18 10 4 18Z"/></svg>
+        <span>Play</span>
+      </button>
+      <button id="next">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+      <button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg>Reset</button>
+    </div>
+  </div>
+  <section class="story" aria-live="polite" aria-atomic="true" aria-label="Current step">
+    <div class="progress"><span id="count"></span><div class="track" aria-hidden="true"></div></div>
+    <div id="notes"></div>
+  </section>
+  <div id="chart" role="group" aria-label="Card move and live update sequence"></div>
+  <footer>Offline simulation of two open board views. No login, database or WebSocket connection is used.</footer>
+</main>
+<script>
+(() => {
+  const listen = [
+    ["Peer", "API", "Watch board", "A teammate has the same board open",
+      "The teammate’s Apollo client starts a `boardUpdated` subscription over WebSocket. The server checks board access."],
+    ["API", "Events", "Join channel", "Updates are scoped to one board",
+      "The subscription listens on a channel named for this board. Your board is open too."]
+  ];
+  const drag = [
+    ["You", "Board", "Drag card", "Move Write release notes to In Progress",
+      "Drag the card out of To Do and into an empty In Progress column. The board previews the change in local React state."],
+    ["Board", "API", "Drop card", "A drop sends one GraphQL mutation",
+      "Apollo sends `moveCard` over HTTP with the card ID, the In Progress column ID and `toOrder` set to 0. The request includes the session token."]
+  ];
+  const access = ["API", "Mongo", "Check access", "The server checks the card’s board",
+    "The request has a valid user. The resolver loads the card and checks that the user owns or belongs to its board."];
+  const notify = [
+    ["API", "Events", "Publish ID", "The move is saved",
+      "After renumbering, the resolver publishes the board ID to the in-memory channel. The mutation also looks up the moved card for its reply."],
+    ["API", "Board", "Return card", "Your board gets the mutation result",
+      "The HTTP response carries the card ID, column and order. This reply and the teammate’s live update can arrive in either order."],
+    ["Events", "API", "Wake listener", "The subscription receives a board ID",
+      "The event tells the subscription which board to resolve. The receiving client requested columns and cards, so the server needs their current values."],
+    ["API", "Mongo", "Read board", "Build the new board view",
+      "The subscription loads the board. GraphQL field resolvers fetch its columns and cards sorted by order."]
+  ];
+  const paths = {
+    move: [...listen, ...drag, access,
+      ["API", "Mongo", "Save move", "Place the card at the front",
+        "The resolver changes the card’s column and temporarily sets its order to `toOrder - 0.5`. For the first position, that gives −0.5."],
+      ["API", "Mongo", "Renumber", "Two columns need new positions",
+        "The resolver sorts the destination cards and numbers them from zero. Because the column changed, it then renumbers To Do as well."],
+      ...notify,
+      ["API", "Peer", "Show move", "The teammate sees the new column",
+        "The WebSocket delivers the requested board fields. The teammate’s page replaces its local columns, placing Write release notes first in In Progress."]],
+    reorder: [...listen,
+      ["You", "Board", "Drag upward", "Move the second card above the first",
+        "Keep Write release notes in To Do and drop it on the first card. The drag-end handler uses `arrayMove` to put it at index 0."],
+      ["Board", "API", "Send order", "The same mutation handles reordering",
+        "The client sends `moveCard` with the original column ID and `toOrder` set to 0."],
+      access,
+      ["API", "Mongo", "Save order", "Only one column needs renumbering",
+        "The temporary order of −0.5 puts this card ahead of the original first card. The resolver renumbers To Do once because both column IDs match."],
+      ...notify,
+      ["API", "Peer", "Show order", "The teammate sees a new first card",
+        "The teammate’s subscription receives the sorted columns over WebSocket. Write release notes now leads To Do."]],
+    expired: [...listen, ...drag,
+      ["API", "Mongo", "Find card", "The login expired after the board opened",
+        "Token verification leaves the request without a user. The resolver can still find this existing card before it checks access to the board."],
+      ["API", "Board", "Deny move", "The server rejects the mutation",
+        "The access check raises `UNAUTHENTICATED` before saving. No update goes to the teammate. The preview is local and the drag handler has no explicit rollback."]]
+  };
+
+  const symbols = {
+    You: "M15.5 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM5 20a7 7 0 0 1 14 0",
+    Board: "M3 3h18v18H3z M7 7v7m5-7v10m5-10v4",
+    API: "M3 4h18v6H3z M3 14h18v6H3z M6 7h1m-1 10h1",
+    Mongo: "M3 6a9 3.5 0 1 0 18 0 9 3.5 0 1 0-18 0v12a9 3.5 0 0 0 18 0V6 M3 12a9 3.5 0 0 0 18 0",
+    Events: "M4 4h16v4H4z M4 12h16m-16 4h12m-12 4h8",
+    Peer: "M2 4h20v16H2z M2 9h20 M8 9v11 M5 6.5h1"
+  };
+  const get = selector => document.querySelector(selector);
+  const chart = get("#chart");
+  const play = get("#play");
+  const next = get("#next");
+  const track = get(".track");
+  const notes = get("#notes");
+  const story = get(".story");
+  let steps, actors, position, timer;
+
+  function icon(path) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const shape = document.createElementNS(svg.namespaceURI, "path");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    shape.setAttribute("d", path);
+    svg.append(shape);
+    return svg;
+  }
+
+  function span(name, text = "") {
+    const node = document.createElement("span");
+    node.className = name;
+    node.textContent = text;
+    return node;
+  }
+
+  // One button per message keeps the same reading and tab order on both layouts.
+  function message([from, to, label], index) {
+    const row = document.createElement("button");
+    row.className = "step";
+    row.setAttribute("aria-label", "Step " + (index + 1) + ". " + label + ". " + from + " to " + to);
+    const caption = span("caption");
+    caption.append(span("index", index + 1), label);
+    row.append(caption);
+
+    const start = actors.indexOf(from);
+    const end = actors.indexOf(to);
+    actors.forEach((_, i) => {
+      const lane = span("lane");
+      lane.style.gridColumn = i + 2;
+      row.append(lane);
+    });
+    const signal = span(start < end ? "signal" : "signal reverse");
+    signal.append(span("line"));
+    signal.style.gridColumn = (Math.min(start, end) + 2) + " / " + (Math.max(start, end) + 3);
+    signal.style.setProperty("--span", Math.abs(end - start) + 1);
+    const route = span("route");
+    route.append(from, icon("M3 12h17m-7-7 7 7-7 7"), to);
+    row.append(signal, route);
+    row.addEventListener("click", () => seek(index));
+    return row;
+  }
+
+  function note([, , , title, detail]) {
+    const block = document.createElement("div");
+    const heading = document.createElement("h2");
+    heading.textContent = title;
+    const text = document.createElement("p");
+    // Backticks in the local trace mark short code references.
+    detail.split("`").forEach((part, i) => {
+      const token = document.createElement("code");
+      token.textContent = part;
+      text.append(i % 2 ? token : part);
+    });
+    block.append(heading, text);
+    return block;
+  }
+
+  function choosePath() {
+    stop();
+    steps = paths[get("input:checked").id];
+    actors = Object.keys(symbols).filter(name => steps.some(([a, b]) => name === a || name === b));
+    const columns = document.createElement("div");
+    columns.className = "columns";
+    columns.setAttribute("aria-hidden", "true");
+    columns.append(span("", "Select a step"));
+    for (const actor of actors) {
+      const heading = span("actor", actor);
+      heading.prepend(icon(symbols[actor]));
+      columns.append(heading);
+    }
+    chart.style.setProperty("--lanes", actors.length);
+    chart.replaceChildren(columns, ...steps.map(message));
+    track.replaceChildren(...steps.map(() => span("")));
+    notes.replaceChildren(...steps.map(note));
+    show(0);
+  }
+
+  function show(index) {
+    position = index;
+    const [from, to] = steps[index];
+    const last = index === steps.length - 1;
+    if (last) stop();
+    next.disabled = last;
+    get("#count").textContent = "Step " + (index + 1) + " of " + steps.length;
+    chart.querySelectorAll(".actor").forEach((heading, i) => {
+      heading.classList.toggle("current", actors[i] === from || actors[i] === to);
+    });
+    chart.querySelectorAll(".step").forEach((row, i) => {
+      if (i === index) row.setAttribute("aria-current", "step");
+      else row.removeAttribute("aria-current");
+      row.classList.toggle("finished", i < index);
+      notes.children[i].classList.toggle("active", i === index);
+      track.children[i].classList.toggle("filled", i <= index);
+    });
+  }
+
+  function stop() {
+    clearInterval(timer);
+    timer = null;
+    play.querySelector("span").textContent = "Play";
+    play.querySelector("path").setAttribute("d", "M4 2 18 10 4 18Z");
+  }
+
+  function seek(index) {
+    stop();
+    show(index);
+  }
+
+  // Keep the explanation in view only when half the screen remains for steps.
+  function fitStory() {
+    const height = story.offsetHeight;
+    const fits = height * 2 < innerHeight;
+    story.classList.toggle("pinned", fits);
+    chart.style.setProperty("--clearance", (fits ? height + 8 : 8) + "px");
+  }
+  window.addEventListener("resize", fitStory);
+  new ResizeObserver(fitStory).observe(story);
+
+  play.addEventListener("click", () => {
+    if (timer) return stop();
+    if (position === steps.length - 1) show(0);
+    play.querySelector("span").textContent = "Pause";
+    play.querySelector("path").setAttribute("d", "M4 3h4v14H4z M12 3h4v14h-4z");
+    timer = setInterval(() => show(position + 1), 6500);
+  });
+  next.addEventListener("click", () => seek(position + 1));
+  get("#reset").addEventListener("click", () => seek(0));
+  get(".scenario").addEventListener("change", choosePath);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stop() });
+  choosePath();
+})();
+</script>
+</body>
+</html>
