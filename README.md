@@ -4,6 +4,9 @@ A full-stack **team task & project board** (Trello-style Kanban) built with Reac
 
 ![Tech](https://img.shields.io/badge/React-18-61dafb) ![Tech](https://img.shields.io/badge/TypeScript-5-3178c6) ![Tech](https://img.shields.io/badge/GraphQL-Apollo-e10098) ![Tech](https://img.shields.io/badge/MongoDB-7-47a248) ![Tech](https://img.shields.io/badge/Docker-ready-2496ed)
 
+**[Open interactive walkthrough](docs/architecture/walkthrough.html)** · Follow a card move over HTTP and the teammate’s update over WebSocket.
+On GitHub, select **Download raw file** (the down arrow), open the saved HTML in your browser and press **Play**. From a checkout, open `docs/architecture/walkthrough.html` directly. It runs offline.
+
 ## Features
 
 - 🔐 **Authentication** — register & login with JWT, hashed passwords (bcrypt)
@@ -35,11 +38,13 @@ frontend (React + Apollo)  ──GraphQL──►  backend (Apollo Server)  ─�
 
 Drag a card from **To Do** to **In Progress**. Follow the local preview, the saved order in MongoDB and the live update on a teammate’s board.
 
-![A React board sends a moveCard mutation over HTTP. Apollo checks access, saves the move in MongoDB and publishes the board ID. A subscription reads the updated columns and sends them to a teammate over WebSocket.](docs/architecture/overview.svg)
+[Architecture notes and sources](docs/architecture/README.md)
 
-[Interactive walkthrough](docs/architecture/walkthrough.html) · [Architecture notes and source](docs/architecture/README.md)
+<details>
+<summary>Static architecture diagram</summary>
 
-Open `walkthrough.html` locally in a browser. On GitHub, use **Download raw file** first. The simulation runs offline without a server, database or sign-in.
+<img src="docs/architecture/overview.svg" width="580" alt="A React board sends a moveCard mutation over HTTP. Apollo checks access, saves the move in MongoDB and publishes the board ID. A subscription reads the updated columns and sends them to a teammate over WebSocket.">
+</details>
 
 ## Getting started
 

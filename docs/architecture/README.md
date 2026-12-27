@@ -2,7 +2,9 @@
 
 [Walkthrough](walkthrough.html) · [System diagram](overview.svg) · Source snapshot [523a84eb](https://github.com/Bokka-kartik/DevBoard/commit/523a84ebb4cf75dc75f79005d1883af5adc11436)
 
-Open `walkthrough.html` locally from a clone or use **Download raw file** on GitHub. The simulation reads no board data and makes no requests. Pick a path and select a numbered step. **Next** advances once, **Play** toggles playback and **Reset** returns to the first step. Tab reaches the controls and arrow keys change paths.
+Select a component to inspect its role and source. **Play** follows each transfer and **Pause** holds its position. With reduced motion enabled, follow the highlighted arrow and the sender and recipient named beneath it.
+
+Open `walkthrough.html` locally from a clone or use **Download raw file** on GitHub. The simulation reads no board data and makes no requests. Pick a path and select a numbered step. **Step** advances once, **Play** toggles playback and **Reset** returns to the first step. Tab reaches the controls and arrow keys change paths.
 
 ## One board, two connections
 
